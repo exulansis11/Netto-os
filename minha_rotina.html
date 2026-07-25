@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Netto OS">
+<meta name="theme-color" content="#0b1120">
+<title>Netto OS — Rotina Integrada</title>
+<style>
+:root{
+  --primary:#10b981;--primary-dark:#059669;--danger:#ef4444;--danger-soft:#fca5a5;
+  --warning:#f59e0b;--warning-soft:#fcd34d;--info:#3b82f6;--info-soft:#93c5fd;
+  --purple:#8b5cf6;--purple-soft:#c4b5fd;--pink:#ec4899;--orange:#f97316;
+  --bg:#0b1120;--bg-elevated:#0f172a;--card:#1e293b;--card-hover:#243447;
+  --glass:rgba(30,41,59,0.7);--text:#f8fafc;--text-muted:#94a3b8;--border:#334155;
+  --success:#22c55e;--shadow:0 8px 32px rgba(0,0,0,0.4);--radius:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+.app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--bg) 0%,#0f172a 100%)}
+.app-header{
+  background:linear-gradient(135deg,rgba(16,185,129,.15) 0%,rgba(139,92,246,.15) 100%);
+  padding:calc(16px + env(safe-area-inset-top,0px)) 16px 14px;
+  border-bottom:1px solid var(--border);flex-shrink:0;z-index:10;
+  backdrop-filter:blur(20px);position:relative;overflow:hidden;
+}
+.app-header::before{
+  content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:radial-gradient(circle at 30% 50%,rgba(16,185,129,.08) 0%,transparent 50%),
+             radial-gradient(circle at 70% 50%,rgba(139,92,246,.08) 0%,transparent 50%);
+  pointer-events:none;
+}
+.app-header h1{font-size:1.25rem;text-align:center;font-weight:800;background:linear-gradient(90deg,var(--primary),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;position:relative}
+.app-header p{font-size:.72rem;color:var(--text-muted);text-align:center;margin-top:4px;position:relative}
+.app-header .date{font-size:.7rem;color:var(--warning);text-align:center;margin-top:6px;font-weight:700;position:relative}
+.tab-bar{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--bg-elevated);border-bottom:1px solid var(--border);flex-shrink:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab-btn{flex-shrink:0;padding:8px 14px;border-radius:24px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);font-size:.72rem;font-weight:700;cursor:pointer;transition:all .25s cubic-bezier(.4,0,.2,1);white-space:nowrap;touch-action:manipulation;position:relative;overflow:hidden}
+.tab-btn:active{transform:scale(.92)}
+.tab-btn.active{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(16,185,129,.3)}
+.tab-btn.rest{border-color:rgba(239,68,68,.3);color:var(--danger-soft)}
+.tab-btn.rest.active{background:linear-gradient(135deg,var(--danger),#dc2626);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(239,68,68,.3)}
+.tab-btn.info{border-color:rgba(59,130,246,.3);color:var(--info-soft)}
+.tab-btn.info.active{background:linear-gradient(135deg,var(--info),#2563eb);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(59,130,246,.3)}
+.tab-btn.purple{border-color:rgba(139,92,246,.3);color:var(--purple-soft)}
+.tab-btn.purple.active{background:linear-gradient(135deg,var(--purple),#7c3aed);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(139,92,246,.3)}
+.tab-btn.warning{border-color:rgba(245,158,11,.3);color:var(--warning-soft)}
+.tab-btn.warning.active{background:linear-gradient(135deg,var(--warning),#d97706);color:#000;border-color:transparent;box-shadow:0 4px 16px rgba(245,158,11,.3)}
+.tab-btn.pink{border-color:rgba(236,72,153,.3);color:#f9a8d4}
+.tab-btn.pink.active{background:linear-gradient(135deg,var(--pink),#db2777);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(236,72,153,.3)}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(20px + env(safe-area-inset-bottom,0px))}
+.content::-webkit-scrollbar{width:0}
+.panel{display:none}
+.panel.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sub-panel{display:none}
+.sub-panel.active{display:block;animation:fadeIn .25s ease}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.card:active{transform:scale(.99)}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.card-header h3{font-size:.9rem;color:var(--text);font-weight:700}
+.badge{padding:4px 12px;border-radius:20px;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.badge-gym{background:rgba(16,185,129,.15);color:var(--primary)}
+.badge-outdoor{background:rgba(56,189,248,.15);color:#38bdf8}
+.badge-rest{background:rgba(239,68,68,.15);color:var(--danger)}
+.badge-study{background:rgba(139,92,246,.15);color:var(--purple)}
+.badge-book{background:rgba(245,158,11,.15);color:var(--warning)}
+.badge-done{background:rgba(34,197,94,.2);color:var(--success)}
+.badge-habit{background:rgba(236,72,153,.15);color:var(--pink)}
+.routine-item{display:flex;align-items:flex-start;gap:12px;padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;transition:background .15s;border-radius:10px}
+.routine-item:last-child{border-bottom:none}
+.routine-item:hover{background:rgba(255,255,255,.02)}
+.routine-time{min-width:64px;font-size:.75rem;color:var(--primary);font-weight:800;flex-shrink:0;padding-top:3px;font-variant-numeric:tabular-nums}
+.routine-content{flex:1}
+.routine-content h4{font-size:.82rem;color:var(--text);font-weight:600;margin-bottom:3px}
+.routine-content p{font-size:.72rem;color:var(--text-muted);line-height:1.45}
+.routine-check{width:24px;height:24px;border-radius:8px;border:2px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:.8rem;color:transparent;transition:all .25s cubic-bezier(.4,0,.2,1);background:rgba(255,255,255,.03)}
+.routine-check.done{background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-color:transparent;color:#fff;box-shadow:0 2px 8px rgba(16,185,129,.3)}
+.section-title{font-size:.85rem;color:var(--primary);margin:16px 0 10px;font-weight:800;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.5px}
+.section-title::before{content:'';width:4px;height:16px;background:linear-gradient(180deg,var(--primary),var(--purple));border-radius:2px}
+.section-title.purple{color:var(--purple)}
+.section-title.purple::before{background:linear-gradient(180deg,var(--purple),var(--pink))}
+.section-title.warning{color:var(--warning)}
+.section-title.warning::before{background:linear-gradient(180deg,var(--warning),var(--orange))}
+.section-title.danger{color:var(--danger)}
+.section-title.danger::before{background:linear-gradient(180deg,var(--danger),var(--pink))}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+th,td{padding:10px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06)}
+th{color:var(--primary);font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px}
+tr:last-child td{border-bottom:none}
+.note{color:var(--text-muted);font-size:.72rem}
+.btn{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border:none;border-radius:12px;padding:10px 16px;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .2s;touch-action:manipulation;box-shadow:0 4px 12px rgba(16,185,129,.2)}
+.btn:active{transform:scale(.95)}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text-muted);box-shadow:none}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-sm{padding:7px 12px;font-size:.7rem;border-radius:10px}
+.btn-danger{background:linear-gradient(135deg,var(--danger),#dc2626);box-shadow:0 4px 12px rgba(239,68,68,.2)}
+.btn-purple{background:linear-gradient(135deg,var(--purple),#7c3aed);box-shadow:0 4px 12px rgba(139,92,246,.2)}
+.btn-warning{background:linear-gradient(135deg,var(--warning),#d97706);color:#000;box-shadow:0 4px 12px rgba(245,158,11,.2)}
+.btn-row{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.edit-mode-bar{background:linear-gradient(90deg,rgba(245,158,11,.12),rgba(245,158,11,.05));border:1px solid rgba(245,158,11,.25);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:none;align-items:center;gap:10px;font-size:.75rem;color:var(--warning);font-weight:600}
+.edit-mode-bar.active{display:flex}
+.rest-day{text-align:center;padding:50px 20px}
+.rest-day .emoji{font-size:3.5rem;margin-bottom:14px;filter:drop-shadow(0 4px 12px rgba(239,68,68,.2))}
+.rest-day h2{color:var(--danger);margin-bottom:8px;font-size:1.3rem;font-weight:800}
+.rest-day p{color:var(--text-muted);font-size:.85rem;max-width:280px;margin:0 auto}
+.alert-list{list-style:none}
+.alert-list li{padding:12px 14px;margin-bottom:10px;background:linear-gradient(90deg,rgba(239,68,68,.08),transparent);border-left:3px solid var(--danger);border-radius:0 12px 12px 0;font-size:.82rem;color:#fca5a5;display:flex;align-items:center;gap:10px}
+.alert-list li::before{content:'⚠️';font-size:1rem}
+.tips-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.tip-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;font-size:.82rem;position:relative;overflow:hidden}
+.tip-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,var(--primary),var(--purple))}
+.tip-card strong{color:var(--primary);display:block;margin-bottom:6px;font-size:.88rem}
+.cat-header{background:linear-gradient(90deg,rgba(16,185,129,.08),transparent);border:1px solid rgba(16,185,129,.15);border-radius:10px;padding:10px 14px;margin:14px 0 8px;font-size:.78rem;color:var(--primary);font-weight:700;display:flex;align-items:center;gap:8px}
+.cat-header.tech{background:linear-gradient(90deg,rgba(139,92,246,.08),transparent);border-color:rgba(139,92,246,.15);color:var(--purple)}
+.cat-header.pleasure{background:linear-gradient(90deg,rgba(245,158,11,.08),transparent);border-color:rgba(245,158,11,.15);color:var(--warning)}
+.cat-header.spirit{background:linear-gradient(90deg,rgba(59,130,246,.08),transparent);border-color:rgba(59,130,246,.15);color:var(--info)}
+.cat-header.habit{background:linear-gradient(90deg,rgba(236,72,153,.08),transparent);border-color:rgba(236,72,153,.15);color:var(--pink)}
+.footer-msg{text-align:center;padding:16px 10px;color:var(--text-muted);font-size:.75rem;font-style:italic;border-top:1px solid var(--border);margin-top:16px;opacity:.8}
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px)}
+.modal-overlay.active{display:flex;animation:fadeIn .2s ease}
+.modal-content{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;width:100%;max-width:360px;max-height:85vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal-content h3{font-size:1.05rem;color:var(--text);margin-bottom:16px;font-weight:700}
+.modal-content label{font-size:.75rem;color:var(--text-muted);display:block;margin-bottom:5px;font-weight:600}
+.modal-content input,.modal-content select,.modal-content textarea{width:100%;background:rgba(255,255,255,.06);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-size:.85rem;margin-bottom:14px;outline:none;transition:border-color .2s;font-family:inherit}
+.modal-content input:focus,.modal-content select:focus,.modal-content textarea:focus{border-color:var(--primary)}
+.modal-content textarea{min-height:80px;resize:vertical}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.install-prompt{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:14px;right:14px;background:var(--card);border:1.5px solid var(--primary);border-radius:16px;padding:14px 16px;display:none;align-items:center;gap:12px;z-index:100;box-shadow:var(--shadow);backdrop-filter:blur(20px)}
+.install-prompt.show{display:flex;animation:slideUp .4s ease}
+@keyframes slideUp{from{transform:translateY(100px);opacity:0}to{transform:translateY(0);opacity:1}}
+.install-prompt .icon{font-size:1.6rem}
+.install-prompt .text{flex:1}
+.install-prompt .text strong{color:var(--primary);font-size:.85rem}
+.install-prompt .text p{color:var(--text-muted);font-size:.72rem;margin-top:3px}
+.install-prompt .close{background:none;border:none;color:var(--text-muted);font-size:1.3rem;cursor:pointer;padding:4px}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted)}
+.empty-state .icon{font-size:2.5rem;margin-bottom:12px;opacity:.5}
+.empty-state p{font-size:.85rem}
+.study-day{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.study-day h3{font-size:.85rem;color:var(--text);font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.study-slot{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.study-slot:last-child{border-bottom:none}
+.study-time{font-size:.72rem;color:var(--purple);font-weight:800;min-width:56px;font-variant-numeric:tabular-nums}
+.study-subject{font-size:.78rem;color:var(--text);flex:1}
+.fab{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:16px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--purple));color:#fff;border:none;font-size:1.6rem;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 24px rgba(16,185,129,.35);z-index:50;transition:all .3s;touch-action:manipulation}
+.fab:active{transform:scale(.9)}
+.fab.hidden{transform:scale(0);opacity:0}
+@media(min-width:390px){.tips-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:768px){.app{max-width:768px;margin:0 auto}.content{padding:16px 24px}}
+@media(min-width:1024px){.content::-webkit-scrollbar{width:6px}.content::-webkit-scrollbar-track{background:transparent}.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+.pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}
+
+/* ====== BOOKS ====== */
+.book-item{display:flex;align-items:center;gap:12px;padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;border-radius:12px;transition:background .15s;position:relative}
+.book-item:last-child{border-bottom:none}
+.book-item:hover{background:rgba(255,255,255,.02)}
+.book-check{width:26px;height:26px;border-radius:8px;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:transparent;transition:all .25s;background:rgba(255,255,255,.03)}
+.book-check.done{background:linear-gradient(135deg,var(--success),#16a34a);border-color:transparent;color:#fff;box-shadow:0 2px 8px rgba(34,197,94,.3)}
+.book-check.reading{background:linear-gradient(135deg,var(--warning),#d97706);border-color:transparent;color:#000;box-shadow:0 2px 8px rgba(245,158,11,.3)}
+.book-info{flex:1;min-width:0}
+.book-info h4{font-size:.82rem;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-info p{font-size:.7rem;color:var(--text-muted);margin-top:2px}
+.book-pages{font-size:.7rem;color:var(--primary);font-weight:700;min-width:60px;text-align:right;font-variant-numeric:tabular-nums}
+.progress-container{margin-top:8px;width:100%}
+.progress-bar-bg{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--purple));border-radius:3px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+.progress-text{font-size:.65rem;color:var(--text-muted);margin-top:4px;text-align:right;font-variant-numeric:tabular-nums}
+.book-status{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.status-pill{font-size:.6rem;padding:3px 10px;border-radius:20px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text-muted);cursor:pointer;transition:all .15s}
+.status-pill.active.reading{background:rgba(245,158,11,.15);color:var(--warning);border-color:rgba(245,158,11,.3)}
+.status-pill.active.toread{background:rgba(59,130,246,.15);color:var(--info);border-color:rgba(59,130,246,.3)}
+.status-pill.active.done{background:rgba(34,197,94,.15);color:var(--success);border-color:rgba(34,197,94,.3)}
+.book-filters{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.book-filters::-webkit-scrollbar{display:none}
+.filter-pill{font-size:.7rem;padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
+.filter-pill.active{background:var(--primary);color:#fff;border-color:transparent}
+
+/* ====== HABITS ====== */
+.habit-day-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.habit-day-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.habit-day-header h3{font-size:.88rem;font-weight:700}
+.habit-day-header .day-score{font-size:.75rem;color:var(--primary);font-weight:800;background:rgba(16,185,129,.1);padding:4px 12px;border-radius:20px}
+.habit-item{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:12px;margin-bottom:6px;transition:all .15s;cursor:pointer;border:1px solid transparent}
+.habit-item:hover{background:rgba(255,255,255,.02);border-color:rgba(255,255,255,.04)}
+.habit-item.completed{opacity:.6}
+.habit-item.completed .habit-name{text-decoration:line-through;color:var(--text-muted)}
+.habit-check{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.85rem;color:transparent;transition:all .3s cubic-bezier(.4,0,.2,1);background:rgba(255,255,255,.03);position:relative}
+.habit-check.done{border-color:transparent;background:linear-gradient(135deg,var(--primary),var(--purple));color:#fff;box-shadow:0 2px 10px rgba(16,185,129,.3);transform:scale(1.05)}
+.habit-check.done::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(16,185,129,.2);animation:ping 1s cubic-bezier(0,0,.2,1) infinite}
+@keyframes ping{75%,100%{transform:scale(1.6);opacity:0}}
+.habit-info{flex:1;min-width:0}
+.habit-name{font-size:.82rem;font-weight:600;color:var(--text);margin-bottom:2px}
+.habit-meta{font-size:.68rem;color:var(--text-muted);display:flex;gap:8px;align-items:center}
+.habit-streak{display:flex;align-items:center;gap:4px;color:var(--warning);font-weight:700}
+.habit-streak .fire{font-size:.9rem}
+.habit-category{width:4px;height:32px;border-radius:2px;flex-shrink:0}
+.habit-category.saude{background:linear-gradient(180deg,#ef4444,#f97316)}
+.habit-category.estudo{background:linear-gradient(180deg,#8b5cf6,#3b82f6)}
+.habit-category.fitness{background:linear-gradient(180deg,#10b981,#06b6d4)}
+.habit-category.mental{background:linear-gradient(180deg,#f59e0b,#ec4899)}
+.habit-category.criativo{background:linear-gradient(180deg,#ec4899,#8b5cf6)}
+.habit-category.social{background:linear-gradient(180deg,#3b82f6,#06b6d4)}
+.habit-stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--purple))}
+.stat-value{font-size:1.4rem;font-weight:800;color:var(--text);line-height:1}
+.stat-label{font-size:.65rem;color:var(--text-muted);margin-top:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.stat-card.danger::before{background:linear-gradient(90deg,var(--danger),var(--pink))}
+.stat-card.danger .stat-value{color:var(--danger)}
+.stat-card.warning::before{background:linear-gradient(90deg,var(--warning),var(--orange))}
+.stat-card.warning .stat-value{color:var(--warning)}
+.stat-card.info::before{background:linear-gradient(90deg,var(--info),#06b6d4)}
+.stat-card.info .stat-value{color:var(--info)}
+.weekly-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
+.day-box{text-align:center;padding:10px 4px;background:var(--card);border:1px solid var(--border);border-radius:12px;transition:all .15s}
+.day-box.today{border-color:var(--primary);background:rgba(16,185,129,.08)}
+.day-box .day-name{font-size:.6rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;margin-bottom:6px}
+.day-box .day-num{font-size:.9rem;font-weight:800;color:var(--text);margin-bottom:6px}
+.day-box .day-bar{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;margin-bottom:4px}
+.day-box .day-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--purple));border-radius:2px;transition:width .4s}
+.day-box .day-pct{font-size:.55rem;color:var(--text-muted);font-weight:700}
+.heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0}
+.heatmap-cell{width:100%;aspect-ratio:1;border-radius:6px;background:rgba(255,255,255,.04);transition:all .15s;cursor:pointer;position:relative}
+.heatmap-cell:hover{transform:scale(1.15);z-index:2}
+.heatmap-cell.l0{background:rgba(255,255,255,.04)}
+.heatmap-cell.l1{background:rgba(16,185,129,.2)}
+.heatmap-cell.l2{background:rgba(16,185,129,.4)}
+.heatmap-cell.l3{background:rgba(16,185,129,.6)}
+.heatmap-cell.l4{background:rgba(16,185,129,.85)}
+.heatmap-labels{display:flex;justify-content:space-between;font-size:.55rem;color:var(--text-muted);padding:0 2px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="app-header">
+<h1>Netto OS</h1>
+<p>Rotina · Treino · Estudos · Hábitos · Livros</p>
+<div class="date" id="currentDate"></div>
+</div>
+<div class="tab-bar" id="mainTabs">
+<button class="tab-btn active" onclick="switchMainTab('rotina',this)">Rotina</button>
+<button class="tab-btn" onclick="switchMainTab('treino',this)">Treino</button>
+<button class="tab-btn" onclick="switchMainTab('estudos',this)">Estudos</button>
+<button class="tab-btn warning" onclick="switchMainTab('livros',this)">Livros</button>
+<button class="tab-btn pink" onclick="switchMainTab('habitos',this)">Hábitos</button>
+<button class="tab-btn info" onclick="switchMainTab('ingles',this)">Inglês</button>
+<button class="tab-btn rest" onclick="switchMainTab('alertas',this)">Alertas</button>
+<button class="tab-btn purple" onclick="switchMainTab('dicas',this)">Dicas</button>
+</div>
+<div class="content">
+
+<!-- ==================== ROTINA ==================== -->
+<div class="panel active" id="rotina">
+<div class="edit-mode-bar" id="editBar">✏️ Modo Edição Ativo — Toque nos textos para editar</div>
+<div class="btn-row">
+<button class="btn btn-outline btn-sm" onclick="toggleEditMode()">✏️ Editar</button>
+<button class="btn btn-outline btn-sm" onclick="resetRoutine()">🔄 Reset</button>
+</div>
+<div class="card" id="routineCard">
+<div class="card-header"><h3 id="routineDayTitle">Segunda-feira</h3><span class="badge badge-gym">Hoje</span></div>
+<div id="routineList"></div>
+</div>
+<div class="footer-msg">Funcional, não performático. Folga é parte do plano.</div>
+</div>
+
+<!-- ==================== TREINO ==================== -->
+<div class="panel" id="treino">
+<div class="tab-bar" style="padding:4px 8px;margin:-10px -12px 10px;border-bottom:none">
+<button class="tab-btn active" onclick="switchWorkoutTab('treino-seg',this)" style="font-size:.7rem;padding:5px 10px">Seg</button>
+<button class="tab-btn" onclick="switchWorkoutTab('treino-ter',this)" style="font-size:.7rem;padding:5px 10px">Ter</button>
+<button class="tab-btn" onclick="switchWorkoutTab('treino-qua',this)" style="font-size:.7rem;padding:5px 10px">Qua</button>
+<button class="tab-btn" onclick="switchWorkoutTab('treino-qui',this)" style="font-size:.7rem;padding:5px 10px">Qui</button>
+<button class="tab-btn" onclick="switchWorkoutTab('treino-sex',this)" style="font-size:.7rem;padding:5px 10px">Sex</button>
+<button class="tab-btn" onclick="switchWorkoutTab('treino-sab',this)" style="font-size:.7rem;padding:5px 10px">Sab</button>
+<button class="tab-btn rest" onclick="switchWorkoutTab('treino-dom',this)" style="font-size:.7rem;padding:5px 10px">Dom</button>
+</div>
+<div class="sub-panel active" id="treino-seg">
+<div class="card"><div class="card-header"><h3>Superior Empurrar</h3><span class="badge badge-gym">Academia</span></div>
+<p class="note" style="margin-bottom:10px">Aquecimento: 5min bike ou eliptica</p>
+<table><tr><th>Exercicio</th><th>Series</th></tr>
+<tr><td>Supino reto <span class="note">(Maquina/Smith)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Supino inclinado <span class="note">(Maquina)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Desenvolvimento <span class="note">(Maq./Halteres)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Elevação lateral <span class="note">(Halteres)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Triceps pulley <span class="note">(Corda)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Triceps testa <span class="note">(Halteres)</span></td><td>3 x 12-15</td></tr>
+</table></div>
+<div class="card"><div class="card-header"><h3>Cardio</h3><span class="badge badge-gym">Indoor</span></div>
+<p class="note">Bike ou Eliptica | <strong>20-25 min</strong> | Moderada | RPE 5-7/10</p></div>
+</div>
+<div class="sub-panel" id="treino-ter">
+<div class="card"><div class="card-header"><h3>Inferiores</h3><span class="badge badge-gym">Academia</span></div>
+<p class="note" style="margin-bottom:10px">Aquecimento: 5min bike leve</p>
+<table><tr><th>Exercicio</th><th>Series</th></tr>
+<tr><td>Leg press 45° <span class="note">(Maquina)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Cadeira extensora <span class="note">(Maquina)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Cadeira flexora <span class="note">(Maquina)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Agachamento goblet <span class="note">(1 halter)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Elevação de pelve <span class="note">(Maq./Halter)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Panturrilha em pe <span class="note">(Maquina)</span></td><td>3 x 15-20</td></tr>
+</table></div>
+<div class="card"><div class="card-header"><h3>Cardio</h3><span class="badge badge-outdoor">Outdoor</span></div>
+<p class="note"><strong>3-4 km</strong> | Ritmo rapido | 35-50 min</p>
+<p class="note">Use Strava, Nike Run ou Relogio para contar km</p></div>
+</div>
+<div class="sub-panel" id="treino-qua">
+<div class="card"><div class="card-header"><h3>Superior Puxar</h3><span class="badge badge-gym">Academia</span></div>
+<p class="note" style="margin-bottom:10px">Aquecimento: 5 min</p>
+<table><tr><th>Exercicio</th><th>Series</th></tr>
+<tr><td>Puxada frontal <span class="note">(Maquina)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Remada baixa <span class="note">(Maquina)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Remada unilateral <span class="note">(Halter)</span></td><td>3 x 10-12 c/l</td></tr>
+<tr><td>Face pull <span class="note">(Maq./Polia)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Rosca direita <span class="note">(Halteres)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Rosca martelo <span class="note">(Halteres)</span></td><td>3 x 12-15</td></tr>
+</table></div>
+<div class="card"><div class="card-header"><h3>Cardio</h3><span class="badge badge-outdoor">Outdoor</span></div>
+<p class="note"><strong>8-12 km</strong> | Moderado | 30-45 min</p>
+<p class="note">Use capacete, evite horarios de pico</p></div>
+</div>
+<div class="sub-panel" id="treino-qui">
+<div class="card"><div class="card-header"><h3>Pernas + Core</h3><span class="badge badge-gym">Academia</span></div>
+<p class="note" style="margin-bottom:10px">Aquecimento: 5min + mobilidade de quadril</p>
+<table><tr><th>Exercicio</th><th>Series</th></tr>
+<tr><td>Agachamento goblet <span class="note">(Halter)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Leg press <span class="note">(Maquina)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Cadeira abdutora <span class="note">(Maquina)</span></td><td>3 x 15-20</td></tr>
+<tr><td>Prancha abdominal <span class="note">(Solo)</span></td><td>3 x 20-30s</td></tr>
+<tr><td>Crunch <span class="note">(Maq./Solo)</span></td><td>3 x 15-20</td></tr>
+<tr><td>Rotacao russa <span class="note">(1 halter)</span></td><td>3 x 15-20</td></tr>
+</table></div>
+<div class="card"><div class="card-header"><h3>Cardio</h3><span class="badge badge-gym">Indoor</span></div>
+<p class="note">Eliptica ou Esteira inclinada | <strong>20-25 min</strong> | Moderada</p></div>
+</div>
+<div class="sub-panel" id="treino-sex">
+<div class="card"><div class="card-header"><h3>Core + Bracos + Ombros</h3><span class="badge badge-gym">Academia</span></div>
+<p class="note" style="margin-bottom:10px">Aquecimento: 5 min</p>
+<table><tr><th>Exercicio</th><th>Series</th></tr>
+<tr><td>Prancha abdominal <span class="note">(Solo)</span></td><td>3 x 30-40s</td></tr>
+<tr><td>Crunch na maquina <span class="note">(Maquina)</span></td><td>3 x 15-20</td></tr>
+<tr><td>Biceps martelo <span class="note">(Halteres)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Rosca direita <span class="note">(Halteres)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Triceps coice <span class="note">(Halteres)</span></td><td>3 x 12-15</td></tr>
+<tr><td>Triceps pulley <span class="note">(Maquina)</span></td><td>3 x 12-15</td></tr>
+</table></div>
+<div class="card"><div class="card-header"><h3>Cardio</h3><span class="badge badge-outdoor">Outdoor</span></div>
+<p class="note"><strong>3-4 km</strong> | Caminhada rapida | 35-50 min</p></div>
+</div>
+<div class="sub-panel" id="treino-sab">
+<div class="card"><div class="card-header"><h3>Full Body Completo</h3><span class="badge badge-gym">Academia</span></div>
+<p class="note" style="margin-bottom:10px">Aquecimento: 10min bike + mobilidade</p>
+<table><tr><th>Exercicio</th><th>Series</th></tr>
+<tr><td>Agachamento goblet <span class="note">(Halter)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Supino reto <span class="note">(Maq./Halteres)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Puxada frontal <span class="note">(Maquina)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Leg press <span class="note">(Maquina)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Desenvolvimento <span class="note">(Halteres)</span></td><td>3 x 10-12</td></tr>
+<tr><td>Remada unilateral <span class="note">(Halter)</span></td><td>3 x 10-12 c/l</td></tr>
+<tr><td>Prancha abdominal <span class="note">(Solo)</span></td><td>3 x 30-45s</td></tr>
+</table></div>
+<div class="card"><div class="card-header"><h3>Cardio Longo</h3><span class="badge badge-outdoor">Outdoor</span></div>
+<table><tr><th>Opcao</th><th>Distancia</th><th>Tempo</th></tr>
+<tr><td>Ciclismo</td><td>15-20 km</td><td>45-60 min</td></tr>
+<tr><td>Caminhada</td><td>5-6 km</td><td>60-75 min</td></tr>
+</table></div>
+</div>
+<div class="sub-panel" id="treino-dom">
+<div class="card rest-day"><div class="emoji">🌙</div><h2>DESCANSO TOTAL</h2><p>Recuperacao passiva. Alongamentos leves sao opcionais.</p><div style="margin-top:14px"><span class="badge badge-rest">Sem Treino</span></div></div>
+<div class="section-title">Alongamentos (5-7 min)</div>
+<div class="card">
+<table><tr><th>Grupo</th><th>Movimento</th><th>Tempo</th></tr>
+<tr><td>Peito</td><td>Abertura na porta</td><td>30s</td></tr>
+<tr><td>Ombros</td><td>Rotacao externa</td><td>30s</td></tr>
+<tr><td>Quadril</td><td>Flexor ajoelhado</td><td>30s</td></tr>
+<tr><td>Gluteo</td><td>Figura 4 (deitado)</td><td>30s</td></tr>
+<tr><td>Isquiotibiais</td><td>Sentado ou em pe</td><td>30s</td></tr>
+<tr><td>Panturrilha</td><td>Apoiado na parede</td><td>30s</td></tr>
+<tr><td>Lombar</td><td>Rotacao deitado</td><td>30s</td></tr>
+</table></div>
+</div>
+<div class="footer-msg">Constancia e paciencia sao suas maiores aliadas.</div>
+</div>
+
+<!-- ==================== ESTUDOS ==================== -->
+<div class="panel" id="estudos">
+<div class="edit-mode-bar" id="editBarStudy">✏️ Modo Edição Ativo — Toque nas materias para editar</div>
+<div class="btn-row">
+<button class="btn btn-outline btn-sm" onclick="toggleEditModeStudy()">✏️ Editar</button>
+</div>
+<div class="study-day"><h3>🧪 Segunda-feira</h3>
+<div class="study-slot"><span class="study-time">08:30</span><span class="study-subject">Fisiologia — revisao + novos capitulos</span></div>
+<div class="study-slot"><span class="study-time">10:15</span><span class="study-subject">Farmacia — materias da faculdade</span></div>
+<div class="study-slot"><span class="study-time">14:00</span><span class="study-subject">Linux / Bioinformatica — comandos basicos</span></div></div>
+<div class="study-day"><h3>⚗️ Terca-feira</h3>
+<div class="study-slot"><span class="study-time">08:30</span><span class="study-subject">Quimica Geral — Atkins / Brown</span></div>
+<div class="study-slot"><span class="study-time">10:15</span><span class="study-subject">Farmacia — materias da faculdade</span></div>
+<div class="study-slot"><span class="study-time">14:00</span><span class="study-subject">Python / Analise de Dados — pandas, numpy</span></div></div>
+<div class="study-day"><h3>🧬 Quarta-feira</h3>
+<div class="study-slot"><span class="study-time">08:30</span><span class="study-subject">Fisiologia — continuacao</span></div>
+<div class="study-slot"><span class="study-time">10:15</span><span class="study-subject">Farmacia — materias da faculdade</span></div>
+<div class="study-slot"><span class="study-time">14:00</span><span class="study-subject">IA / Machine Learning — conceitos basicos</span></div></div>
+<div class="study-day"><h3>📐 Quinta-feira</h3>
+<div class="study-slot"><span class="study-time">08:30</span><span class="study-subject">Matematica — revisao + Calculo Numerico</span></div>
+<div class="study-slot"><span class="study-time">10:15</span><span class="study-subject">Farmacia — materias da faculdade</span></div>
+<div class="study-slot"><span class="study-time">14:00</span><span class="study-subject">Dinamica Molecular — softwares e simulacoes</span></div></div>
+<div class="study-day"><h3>🧪 Sexta-feira</h3>
+<div class="study-slot"><span class="study-time">08:30</span><span class="study-subject">Quimica Organica — McMurry / Solomons</span></div>
+<div class="study-slot"><span class="study-time">10:15</span><span class="study-subject">Farmacia — materias da faculdade</span></div>
+<div class="study-slot"><span class="study-time">14:00</span><span class="study-subject">Graficos / Visualizacao — matplotlib, seaborn</span></div></div>
+<div class="study-day"><h3>🎯 Sabado</h3>
+<div class="study-slot"><span class="study-time">08:30</span><span class="study-subject">Revisao geral da semana</span></div>
+<div class="study-slot"><span class="study-time">10:15</span><span class="study-subject">Exercicios / Duvidas</span></div>
+<div class="study-slot"><span class="study-time">14:00</span><span class="study-subject">Ingles — listening intensivo</span></div></div>
+<div class="study-day"><h3>🌙 Domingo</h3>
+<div class="study-slot"><span class="study-time">Manha</span><span class="study-subject">Leitura tecnica livre / Descanso</span></div>
+<div class="study-slot"><span class="study-time">Tarde</span><span class="study-subject">Leitura espiritual / Reflexao</span></div>
+<div class="study-slot"><span class="study-time">Noite</span><span class="study-subject">Leitura em ingles / Revisao da semana</span></div></div>
+<div class="footer-msg">~24-26h/semana de estudo | Funcional, nao performatico</div>
+</div>
+
+<!-- ==================== LIVROS ==================== -->
+<div class="panel" id="livros">
+<div class="btn-row">
+<button class="btn btn-sm" onclick="showAddBookModal()">+ Novo Livro</button>
+<button class="btn btn-outline btn-sm" onclick="exportBooks()">📤 Exportar</button>
+<button class="btn btn-outline btn-sm" onclick="document.getElementById('bookImport').click()">📥 Importar</button>
+<input type="file" id="bookImport" style="display:none" accept=".json" onchange="importBooks(this)">
+</div>
+<div class="book-filters" id="bookFilters">
+<button class="filter-pill active" onclick="filterBooks('all',this)">Todos</button>
+<button class="filter-pill" onclick="filterBooks('reading',this)">Lendo</button>
+<button class="filter-pill" onclick="filterBooks('toread',this)">Para Ler</button>
+<button class="filter-pill" onclick="filterBooks('done',this)">Lidos</button>
+</div>
+<div id="booksContainer"></div>
+<div class="footer-msg">1 livro por vez. Sem meta de paginas. So prazer.</div>
+</div>
+
+<!-- ==================== HÁBITOS ==================== -->
+<div class="panel" id="habitos">
+<div class="habit-stats-grid">
+<div class="stat-card"><div class="stat-value" id="habitStreak">0</div><div class="stat-label">Dias Seguidos</div></div>
+<div class="stat-card warning"><div class="stat-value" id="habitToday">0%</div><div class="stat-label">Hoje</div></div>
+<div class="stat-card info"><div class="stat-value" id="habitTotal">0</div><div class="stat-label">Total Feitos</div></div>
+</div>
+
+<div class="section-title purple">📊 Visão Semanal</div>
+<div class="weekly-grid" id="weeklyGrid"></div>
+
+<div class="section-title purple">🔥 Meus Hábitos</div>
+<div class="btn-row">
+<button class="btn btn-sm btn-purple" onclick="showAddHabitModal()">+ Novo Hábito</button>
+<button class="btn btn-outline btn-sm" onclick="resetHabitsToday()">🔄 Reset Hoje</button>
+</div>
+<div id="habitsContainer"></div>
+
+<div class="section-title purple">📅 Histórico (Últimas 4 semanas)</div>
+<div class="heatmap" id="habitHeatmap"></div>
+<div class="heatmap-labels"><span>Menos</span><span>Mais</span></div>
+
+<div class="footer-msg">Pequenas ações diárias criam identidade.</div>
+</div>
+
+<!-- ==================== INGLÊS ==================== -->
+<div class="panel" id="ingles">
+<div class="card"><div class="card-header"><h3>Plano Semanal de Ingles</h3><span class="badge badge-book">Meta: Fluencia</span></div>
+<div class="study-day" style="margin-top:10px"><h3>🇬🇧 Segunda-feira</h3>
+<div class="study-slot"><span class="study-time">20min</span><span class="study-subject">Listening: Podcast em ingles — TED Talks Daily</span></div></div>
+<div class="study-day"><h3>🇬🇧 Terca-feira</h3>
+<div class="study-slot"><span class="study-time">30min</span><span class="study-subject">Reading: Artigo cientifico — PubMed, Nature</span></div></div>
+<div class="study-day"><h3>🇬🇧 Quarta-feira</h3>
+<div class="study-slot"><span class="study-time">1 ep</span><span class="study-subject">Listening: Serie com legenda EN (Netflix/YouTube)</span></div></div>
+<div class="study-day"><h3>🇬🇧 Quinta-feira</h3>
+<div class="study-slot"><span class="study-time">15min</span><span class="study-subject">Writing: Resumo do dia em ingles no caderno</span></div></div>
+<div class="study-day"><h3>🇬🇧 Sexta-feira</h3>
+<div class="study-slot"><span class="study-time">25min</span><span class="study-subject">Speaking: Duolingo + pratica oral sozinho</span></div></div>
+<div class="study-day"><h3>🇬🇧 Sabado</h3>
+<div class="study-slot"><span class="study-time">45min</span><span class="study-subject">Listening intensivo: Podcast/audiobook longo</span></div></div>
+<div class="study-day"><h3>🇬🇧 Domingo</h3>
+<div class="study-slot"><span class="study-time">30min</span><span class="study-subject">Reading: The Secret Doctrine em ingles</span></div></div>
+<div class="footer-msg" style="margin-top:10px">~3-4h/semana | Mude o idioma do celular e computador para ingles!</div>
+</div>
+</div>
+
+<!-- ==================== ALERTAS ==================== -->
+<div class="panel" id="alertas">
+<div class="section-title danger">🛑 Pare Imediatamente</div>
+<ul class="alert-list">
+<li>Tontura excessiva ou desmaio</li>
+<li>Dor no peito ou falta de ar desproporcional</li>
+<li>Nauseas intensas durante ou apos treino</li>
+<li>Fadiga que nao melhora em 24-48h</li>
+<li>Febre (imunidade reduzida)</li>
+<li>Formigamento intenso (neuropatia)</li>
+<li>Sangramentos anormais</li>
+</ul>
+<p style="color:var(--text-muted);font-size:.8rem;margin-top:14px;text-align:center;font-weight:600">Consulte seu medico imediatamente.</p>
+</div>
+
+<!-- ==================== DICAS ==================== -->
+<div class="panel" id="dicas">
+<div class="section-title">💡 Dicas Complementares</div>
+<div class="tips-grid">
+<div class="tip-card"><strong>💧 Hidratacao</strong>Beba agua antes, durante e apos. Leve garrafa sempre.</div>
+<div class="tip-card"><strong>🥗 Nutricao</strong>Foco em proteina, vegetais e calorias controladas.</div>
+<div class="tip-card"><strong>😴 Sono</strong>Priorize 7-8h. Recuperacao muscular durante o sono.</div>
+<div class="tip-card"><strong>📝 Registro</strong>Anote cargas, km e como se sentiu. Acompanhe sem forcar.</div>
+<div class="tip-card"><strong>🌧️ Clima</strong>Choveu? Troque por bike/eliptica 20-25 min na academia.</div>
+<div class="tip-card"><strong>🧘 Flexibilidade</strong>Sem energia? Reduza para 2 exercicios por grupo e cardio leve.</div>
+</div>
+<div class="section-title" style="margin-top:18px">📱 Apps Recomendados</div>
+<div class="btn-row">
+<span class="badge badge-gym">Strava</span>
+<span class="badge badge-gym">Nike Run</span>
+<span class="badge badge-gym">Google Fit</span>
+<span class="badge badge-gym">MapMyRide</span>
+<span class="badge badge-gym">MapMyWalk</span>
+<span class="badge badge-book">Anki</span>
+<span class="badge badge-study">Notion</span>
+</div>
+<div class="footer-msg" style="margin-top:18px">Parabens por retomar a atividade fisica! Constancia e paciencia.</div>
+</div>
+
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<div class="modal-overlay" id="bookModal">
+<div class="modal-content">
+<h3>📖 Progresso do Livro</h3>
+<div id="modalBookInfo" style="font-size:.85rem;color:var(--text-muted);margin-bottom:14px"></div>
+<label>Pagina atual:</label>
+<input type="number" id="currentPage" placeholder="0" min="0">
+<label>Total de paginas:</label>
+<input type="number" id="totalPages" placeholder="0" min="1">
+<label>Status:</label>
+<select id="bookStatusSelect">
+<option value="toread">📚 Para Ler</option>
+<option value="reading">📖 Lendo</option>
+<option value="done">✅ Lido</option>
+</select>
+<div class="modal-actions">
+<button class="btn btn-sm btn-outline" onclick="closeBookModal()">Cancelar</button>
+<button class="btn btn-sm" onclick="saveBookProgress()">Salvar</button>
+</div>
+</div>
+</div>
+
+<div class="modal-overlay" id="addBookModal">
+<div class="modal-content">
+<h3>➕ Adicionar Novo Livro</h3>
+<label>Titulo:</label>
+<input type="text" id="newBookTitle" placeholder="Nome do livro">
+<label>Autor:</label>
+<input type="text" id="newBookAuthor" placeholder="Nome do autor">
+<label>Total de paginas:</label>
+<input type="number" id="newBookPages" placeholder="0" min="1">
+<label>Categoria:</label>
+<select id="newBookCategory">
+<option value="Quimica">⚗️ Quimica</option>
+<option value="Biologia">🧬 Biologia & Fisiologia</option>
+<option value="Matematica">📐 Matematica & Computacao</option>
+<option value="Espiritualidade">🕊️ Espiritualidade & Filosofia</option>
+<option value="Financas">💰 Financas & Autoajuda</option>
+<option value="Historia">🏛️ Historia & Ciencia</option>
+<option value="Ficcao">📚 Ficcao & Suspense</option>
+<option value="Classicos">🏺 Classicos & Filosofia</option>
+<option value="SciFi">🚀 Ficcao Cientifica</option>
+<option value="Ingles">🇬🇧 Ingles</option>
+<option value="Outro">📦 Outro</option>
+</select>
+<div class="modal-actions">
+<button class="btn btn-sm btn-outline" onclick="closeAddBookModal()">Cancelar</button>
+<button class="btn btn-sm" onclick="addNewBook()">Adicionar</button>
+</div>
+</div>
+</div>
+
+<div class="modal-overlay" id="addHabitModal">
+<div class="modal-content">
+<h3>➕ Novo Hábito</h3>
+<label>Nome do hábito:</label>
+<input type="text" id="newHabitName" placeholder="Ex: Meditar 10min">
+<label>Categoria:</label>
+<select id="newHabitCategory">
+<option value="saude">❤️ Saude</option>
+<option value="estudo">📚 Estudo</option>
+<option value="fitness">💪 Fitness</option>
+<option value="mental">🧠 Mental</option>
+<option value="criativo">🎨 Criativo</option>
+<option value="social">🤝 Social</option>
+</select>
+<label>Frequência:</label>
+<select id="newHabitFreq">
+<option value="daily">Todos os dias</option>
+<option value="weekdays">Seg a Sex</option>
+<option value="weekends">Fins de semana</option>
+<option value="3x">3x por semana</option>
+</select>
+<div class="modal-actions">
+<button class="btn btn-sm btn-outline" onclick="closeAddHabitModal()">Cancelar</button>
+<button class="btn btn-sm btn-purple" onclick="addNewHabit()">Criar Hábito</button>
+</div>
+</div>
+</div>
+
+<div class="install-prompt" id="installPrompt">
+<span class="icon">📲</span>
+<div class="text"><strong>Adicione à tela inicial</strong><p>Toque em Compartilhar → Adicionar à Tela de Início</p></div>
+<button class="close" onclick="document.getElementById('installPrompt').classList.remove('show')">✕</button>
+</div>
+
+<button class="fab hidden" id="fabBtn" onclick="fabAction()">+</button>
+
+<script>
+
+// ==================== UTILS ====================
+const $ = id => document.getElementById(id);
+const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+const load = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const today = () => new Date().toISOString().split('T')[0];
+const dayName = (d=new Date()) => ['Dom','Seg','Ter','Qua','Qui','Sex','Sab'][d.getDay()];
+const dayFull = (d=new Date()) => ['Domingo','Segunda-feira','Terca-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sabado'][d.getDay()];
+
+function updateDate() {
+  const d = new Date();
+  const months = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  $('currentDate').textContent = dayFull() + ', ' + d.getDate() + ' de ' + months[d.getMonth()];
+  $('routineDayTitle').textContent = dayFull();
+}
+updateDate();
+
+function switchMainTab(tabId, el) {
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  if(el) el.classList.add('active');
+  else document.querySelector(`#mainTabs .tab-btn[onclick*="'${tabId}'"]`).classList.add('active');
+  $(tabId).classList.add('active');
+  updateFab(tabId);
+}
+function switchWorkoutTab(tabId, el) {
+  const parent = el.closest('.panel');
+  parent.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  parent.querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  $(tabId).classList.add('active');
+}
+function updateFab(tabId) {
+  const fab = $('fabBtn');
+  if(tabId==='livros'||tabId==='habitos'){fab.classList.remove('hidden');fab.textContent='+'}
+  else{fab.classList.add('hidden')}
+}
+function fabAction() {
+  const active = document.querySelector('.panel.active').id;
+  if(active==='livros') showAddBookModal();
+  if(active==='habitos') showAddHabitModal();
+}
+
+// ==================== ROUTINE ====================
+const defaultRoutine = [
+  {time:'07:00',title:'Acordar + Higiene + Agua',desc:'Sem pressa. Luz natural. Sem celular na cama.',done:false},
+  {time:'07:30',title:'Meditação / Respiração',desc:'5-10min. Se não quiser, não faz. Mas tente.',done:false},
+  {time:'08:00',title:'Cafe da Manha',desc:'Coma com calma. Sem multitarefa.',done:false},
+  {time:'08:30',title:'ESTUDO — Fisiologia',desc:'Pomodoro 45/15. Se cansar, para mais cedo.',done:false},
+  {time:'10:00',title:'Pausa + Cafe',desc:'Alongue. Olhe pela janela. Respire.',done:false},
+  {time:'10:15',title:'ESTUDO — Farmacia / Revisao',desc:'Se não render, troca de materia ou descansa.',done:false},
+  {time:'11:30',title:'Almoco + Descanso',desc:'Refeicao principal. Sem pressa. Aproveite.',done:false},
+  {time:'13:00',title:'Soneca ou Leitura leve',desc:'20-30min. Se não dormir, deite e relaxe.',done:false},
+  {time:'14:00',title:'ESTUDO — Linux / Bioinformatica',desc:'Mao na massa. Se travar, muda de atividade.',done:false},
+  {time:'15:30',title:'Lanche pre-treino',desc:'Banana + pasta de amendoim. Hidrate-se.',done:false},
+  {time:'16:00',title:'TREINO — Superior Empurrar',desc:'RPE 5-7/10. Nunca falha. Respeite o corpo.',done:false},
+  {time:'17:30',title:'Banho pos-treino',desc:'Banho morno. Recuperacao muscular.',done:false},
+  {time:'18:00',title:'CARDIO — Bike na academia',desc:'20-25min. Se cansado, caminhada leve ou folga.',done:false},
+  {time:'19:00',title:'Jantar leve',desc:'Proteina + vegetais. Conversa. Silencio vale.',done:false},
+  {time:'20:00',title:'LEITURA DE LAZER',desc:'1 livro por vez. Sem meta. So prazer.',done:false},
+  {time:'21:00',title:'Anotacoes / Planejamento',desc:'3 coisas boas do dia. Nada mais.',done:false},
+  {time:'21:30',title:'Tempo livre',desc:'Serie, conversa, nada. Zero obrigacao.',done:false},
+  {time:'22:30',title:'Higiene noturna',desc:'Ritual de desaceleracao.',done:false},
+  {time:'23:00',title:'Dormir',desc:'7-8h. Se não dormir, não force. Leia ate cansar.',done:false}
+];
+
+function renderRoutine() {
+  const data = load('routine_'+today(), defaultRoutine);
+  const list = $('routineList');
+  list.innerHTML = data.map((item,i) => `
+    <div class="routine-item" onclick="toggleRoutineCheck(${i})">
+      <div class="routine-check ${item.done?'done':''}">${item.done?'✓':''}</div>
+      <div class="routine-time">${item.time}</div>
+      <div class="routine-content">
+        <h4>${item.title}</h4>
+        <p>${item.desc}</p>
+      </div>
+    </div>
+  `).join('');
+}
+function toggleRoutineCheck(i) {
+  const key = 'routine_'+today();
+  const data = load(key, defaultRoutine);
+  data[i].done = !data[i].done;
+  save(key, data);
+  renderRoutine();
+}
+function resetRoutine() {
+  save('routine_'+today(), defaultRoutine.map(x=>({...x,done:false})));
+  renderRoutine();
+}
+let editMode = false;
+function toggleEditMode() {
+  editMode = !editMode;
+  $('editBar').classList.toggle('active', editMode);
+}
+let editModeStudy = false;
+function toggleEditModeStudy() {
+  editModeStudy = !editModeStudy;
+  $('editBarStudy').classList.toggle('active', editModeStudy);
+}
+renderRoutine();
+
+// ==================== BOOKS SYSTEM ====================
+const defaultBooks = [
+  {id:'b1',title:'Principios de Quimica',author:'Atkins & Jones',pages:850,current:0,status:'toread',cat:'Quimica'},
+  {id:'b2',title:'Quimica (13a ed.)',author:'Brown, LeMay, Bursten et al.',pages:1200,current:0,status:'toread',cat:'Quimica'},
+  {id:'b3',title:'Quimica Organica (Combo)',author:'McMurry',pages:1300,current:0,status:'toread',cat:'Quimica'},
+  {id:'b4',title:'Quimica Organica (8a ed.)',author:'Solomons & Fryhle',pages:1100,current:0,status:'toread',cat:'Quimica'},
+  {id:'b5',title:'50 Ideias de Quimica',author:'Hayley Birch',pages:250,current:0,status:'toread',cat:'Quimica'},
+  {id:'b6',title:'Fisiologia',author:'Guyton & Hall',pages:1100,current:0,status:'toread',cat:'Biologia'},
+  {id:'b7',title:'Biologia (vol. unico)',author:'Santos et al.',pages:900,current:0,status:'toread',cat:'Biologia'},
+  {id:'b8',title:'Matematica (vol. unico)',author:'Gelson, Osvaldo, David, Roberto',pages:800,current:0,status:'toread',cat:'Matematica'},
+  {id:'b9',title:'Calculo Numerico',author:'Julio Lombaldo',pages:400,current:0,status:'toread',cat:'Matematica'},
+  {id:'b10',title:'Ensine Seus Filhos a Programar',author:'Payne',pages:350,current:0,status:'toread',cat:'Matematica'},
+  {id:'b11',title:'Manual Pratico de Meditacoes Estoicas',author:'Marco Aurelio/Seneca/Epicteto',pages:300,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b12',title:'O Evangelho Segundo o Espiritismo',author:'Allan Kardec',pages:400,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b13',title:'O Livro dos Mediuns',author:'Allan Kardec',pages:450,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b14',title:'O Livro dos Espiritos',author:'Allan Kardec',pages:500,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b15',title:'A Genese',author:'Allan Kardec',pages:350,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b16',title:'O Ceu e o Inferno',author:'Allan Kardec',pages:400,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b17',title:'Obras Postumas',author:'Allan Kardec',pages:600,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b18',title:'The Secret Doctrine I',author:'Blavatsky',pages:700,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b19',title:'The Secret Doctrine II',author:'Blavatsky',pages:700,current:0,status:'toread',cat:'Espiritualidade'},
+  {id:'b20',title:'O Homem Mais Rico da Babilonia',author:'George S. Clason',pages:150,current:0,status:'toread',cat:'Financas'},
+  {id:'b21',title:'Seja a Pessoa Certa no Lugar Certo',author:'Eduardo Ferraz',pages:200,current:0,status:'toread',cat:'Financas'},
+  {id:'b22',title:'Sapiens',author:'Yuval Noah Harari',pages:450,current:0,status:'toread',cat:'Historia'},
+  {id:'b23',title:'Dom Quixote',author:'Miguel de Cervantes',pages:1000,current:0,status:'toread',cat:'Classicos'},
+  {id:'b24',title:'O Codigo Da Vinci',author:'Dan Brown',pages:450,current:0,status:'toread',cat:'Ficcao'},
+  {id:'b25',title:'A Sombra do Vento',author:'Carlos Ruiz Zafon',pages:500,current:0,status:'toread',cat:'Ficcao'},
+  {id:'b26',title:'Fundacao I',author:'Isaac Asimov',pages:250,current:0,status:'toread',cat:'SciFi'},
+  {id:'b27',title:'Fundacao II',author:'Isaac Asimov',pages:300,current:0,status:'toread',cat:'SciFi'},
+  {id:'b28',title:'Fundacao III',author:'Isaac Asimov',pages:300,current:0,status:'toread',cat:'SciFi'},
+  {id:'b29',title:'A Republica',author:'Platao',pages:350,current:0,status:'toread',cat:'Classicos'},
+  {id:'b30',title:'Crime e Castigo',author:'Dostoievski',pages:600,current:0,status:'toread',cat:'Classicos'}
+];
+
+let currentBookId = null;
+let bookFilter = 'all';
+
+function getBooks() {
+  return load('netto_books', defaultBooks);
+}
+function saveBooks(books) {
+  save('netto_books', books);
+}
+
+function renderBooks() {
+  let books = getBooks();
+  if(bookFilter !== 'all') books = books.filter(b => b.status === bookFilter);
+
+  const container = $('booksContainer');
+  if(books.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📚</div><p>Nenhum livro encontrado neste filtro.</p></div>';
+    return;
+  }
+
+  // Group by category
+  const cats = {};
+  books.forEach(b => { cats[b.cat] = cats[b.cat] || []; cats[b.cat].push(b); });
+
+  container.innerHTML = Object.entries(cats).map(([cat, list]) => `
+    <div class="cat-header ${getCatClass(cat)}">${getCatEmoji(cat)} ${cat}</div>
+    <div class="card" style="padding:8px">
+      ${list.map(b => renderBookItem(b)).join('')}
+    </div>
+  `).join('');
+}
+
+function getCatClass(cat) {
+  const map = {'Quimica':'tech','Biologia':'tech','Matematica':'tech','Espiritualidade':'spirit','Financas':'pleasure','Historia':'pleasure','Ficcao':'pleasure','Classicos':'pleasure','SciFi':'pleasure','Ingles':'pleasure','Outro':''};
+  return map[cat] || '';
+}
+function getCatEmoji(cat) {
+  const map = {'Quimica':'⚗️','Biologia':'🧬','Matematica':'📐','Espiritualidade':'🕊️','Financas':'💰','Historia':'🏛️','Ficcao':'📚','Classicos':'🏺','SciFi':'🚀','Ingles':'🇬🇧','Outro':'📦'};
+  return map[cat] || '📖';
+}
+
+function renderBookItem(b) {
+  const pct = b.pages > 0 ? Math.min(100, Math.round((b.current/b.pages)*100)) : 0;
+  const statusLabels = {toread:'📚 Para Ler', reading:'📖 Lendo', done:'✅ Lido'};
+  return `
+    <div class="book-item" onclick="openBookModal('${b.id}')">
+      <div class="book-check ${b.status==='done'?'done':(b.status==='reading'?'reading':'')}">${b.status==='done'?'✓':(b.status==='reading'?'▶':'')}</div>
+      <div class="book-info">
+        <h4>${b.title}</h4>
+        <p>${b.author}</p>
+        <div class="book-status">
+          <span class="status-pill active ${b.status}">${statusLabels[b.status]}</span>
+        </div>
+        <div class="progress-container">
+          <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+          <div class="progress-text">${b.current} / ${b.pages} pág (${pct}%)</div>
+        </div>
+      </div>
+      <div class="book-pages">${b.pages}p</div>
+    </div>
+  `;
+}
+
+function filterBooks(filter, el) {
+  bookFilter = filter;
+  document.querySelectorAll('#bookFilters .filter-pill').forEach(p => p.classList.remove('active'));
+  if(el) el.classList.add('active');
+  renderBooks();
+}
+
+function openBookModal(id) {
+  const books = getBooks();
+  const b = books.find(x => x.id === id);
+  if(!b) return;
+  currentBookId = id;
+  $('modalBookInfo').textContent = b.title + ' — ' + b.author;
+  $('currentPage').value = b.current;
+  $('totalPages').value = b.pages;
+  $('bookStatusSelect').value = b.status;
+  $('bookModal').classList.add('active');
+}
+function closeBookModal() {
+  $('bookModal').classList.remove('active');
+  currentBookId = null;
+}
+function saveBookProgress() {
+  if(!currentBookId) return;
+  const books = getBooks();
+  const b = books.find(x => x.id === currentBookId);
+  if(b) {
+    b.current = Math.max(0, parseInt($('currentPage').value) || 0);
+    b.pages = Math.max(1, parseInt($('totalPages').value) || 1);
+    b.status = $('bookStatusSelect').value;
+    if(b.current >= b.pages) b.status = 'done';
+    else if(b.current > 0 && b.status === 'toread') b.status = 'reading';
+    saveBooks(books);
+    renderBooks();
+  }
+  closeBookModal();
+}
+function showAddBookModal() {
+  $('addBookModal').classList.add('active');
+}
+function closeAddBookModal() {
+  $('addBookModal').classList.remove('active');
+  $('newBookTitle').value = '';
+  $('newBookAuthor').value = '';
+  $('newBookPages').value = '';
+}
+function addNewBook() {
+  const title = $('newBookTitle').value.trim();
+  const author = $('newBookAuthor').value.trim() || '—';
+  const pages = parseInt($('newBookPages').value) || 0;
+  const cat = $('newBookCategory').value;
+  if(!title) { alert('Digite o titulo do livro'); return; }
+  if(pages < 1) { alert('Digite o numero de paginas'); return; }
+  const books = getBooks();
+  books.push({id:'b'+Date.now(),title,author,pages,current:0,status:'toread',cat});
+  saveBooks(books);
+  renderBooks();
+  closeAddBookModal();
+}
+function exportBooks() {
+  const data = JSON.stringify(getBooks(), null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'netto_books_backup.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+function importBooks(input) {
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const books = JSON.parse(e.target.result);
+      if(Array.isArray(books)) { saveBooks(books); renderBooks(); alert('Livros importados!'); }
+      else alert('Arquivo invalido');
+    } catch { alert('Erro ao importar'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+renderBooks();
+
+// ==================== HABITS SYSTEM ====================
+const defaultHabits = [
+  {id:'h1',name:'Acordar 7h',cat:'saude',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h2',name:'Meditação 10min',cat:'mental',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h3',name:'Café da manhã sem pressa',cat:'saude',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h4',name:'3 Blocos de estudo',cat:'estudo',freq:'weekdays',streak:0,created:'2026-07-01'},
+  {id:'h5',name:'Inglês 20-30min',cat:'estudo',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h6',name:'Treino na academia',cat:'fitness',freq:'weekdays',streak:0,created:'2026-07-01'},
+  {id:'h7',name:'Cardio 20-45min',cat:'fitness',freq:'weekdays',streak:0,created:'2026-07-01'},
+  {id:'h8',name:'Leitura de lazer',cat:'mental',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h9',name:'Jornal / 3 coisas boas',cat:'mental',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h10',name:'Dormir 7-8h',cat:'saude',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h11',name:'Criar conteúdo',cat:'criativo',freq:'weekdays',streak:0,created:'2026-07-01'},
+  {id:'h12',name:'Stories + Engajamento',cat:'social',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h13',name:'Beber 2L de água',cat:'saude',freq:'daily',streak:0,created:'2026-07-01'},
+  {id:'h14',name:'Sem celular na cama',cat:'mental',freq:'daily',streak:0,created:'2026-07-01'}
+];
+
+function getHabits() { return load('netto_habits', defaultHabits); }
+function saveHabits(h) { save('netto_habits', h); }
+function getHabitLog() { return load('netto_habit_log', {}); }
+function saveHabitLog(log) { save('netto_habit_log', log); }
+
+function shouldShowHabit(h) {
+  const d = new Date().getDay();
+  const isWeekend = d===0||d===6;
+  const isWeekday = !isWeekend;
+  if(h.freq==='daily') return true;
+  if(h.freq==='weekdays') return isWeekday;
+  if(h.freq==='weekends') return isWeekend;
+  if(h.freq==='3x') return true; // user decides
+  return true;
+}
+
+function isHabitDone(hid, date=today()) {
+  const log = getHabitLog();
+  return log[date]?.includes(hid) || false;
+}
+
+function toggleHabit(hid) {
+  const log = getHabitLog();
+  const d = today();
+  if(!log[d]) log[d] = [];
+  const idx = log[d].indexOf(hid);
+  if(idx > -1) log[d].splice(idx, 1);
+  else log[d].push(hid);
+  saveHabitLog(log);
+  updateHabitStreaks();
+  renderHabits();
+  renderWeeklyGrid();
+  renderHeatmap();
+  updateHabitStats();
+}
+
+function updateHabitStreaks() {
+  const habits = getHabits();
+  const log = getHabitLog();
+  habits.forEach(h => {
+    let streak = 0;
+    const d = new Date();
+    // Count backwards from yesterday
+    for(let i=1; i<365; i++) {
+      const check = new Date(d);
+      check.setDate(d.getDate()-i);
+      const ds = check.toISOString().split('T')[0];
+      const done = log[ds]?.includes(h.id);
+      if(done) streak++;
+      else if(shouldShowHabitOnDate(h, check)) break;
+    }
+    // Check if done today
+    if(log[today()]?.includes(h.id)) streak++;
+    h.streak = streak;
+  });
+  saveHabits(habits);
+}
+
+function shouldShowHabitOnDate(h, date) {
+  const d = date.getDay();
+  const isWeekend = d===0||d===6;
+  const isWeekday = !isWeekend;
+  if(h.freq==='daily') return true;
+  if(h.freq==='weekdays') return isWeekday;
+  if(h.freq==='weekends') return isWeekend;
+  if(h.freq==='3x') return true;
+  return true;
+}
+
+function renderHabits() {
+  const habits = getHabits().filter(shouldShowHabit);
+  const container = $('habitsContainer');
+  if(habits.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🎯</div><p>Nenhum hábito para hoje. Adicione um!</p></div>';
+    return;
+  }
+  container.innerHTML = `
+    <div class="habit-day-card">
+      <div class="habit-day-header">
+        <h3>${dayFull()}</h3>
+        <span class="day-score">${getTodayScore()}%</span>
+      </div>
+      ${habits.map(h => renderHabitItem(h)).join('')}
+    </div>
+  `;
+}
+
+function renderHabitItem(h) {
+  const done = isHabitDone(h.id);
+  const catLabels = {saude:'❤️',estudo:'📚',fitness:'💪',mental:'🧠',criativo:'🎨',social:'🤝'};
+  const freqLabels = {daily:'Diário',weekdays:'Seg-Sex',weekends:'FDS','3x':'3x/semana'};
+  return `
+    <div class="habit-item ${done?'completed':''}" onclick="toggleHabit('${h.id}')">
+      <div class="habit-category ${h.cat}"></div>
+      <div class="habit-check ${done?'done':''}">${done?'✓':''}</div>
+      <div class="habit-info">
+        <div class="habit-name">${catLabels[h.cat]||'•'} ${h.name}</div>
+        <div class="habit-meta">
+          <span>${freqLabels[h.freq]||h.freq}</span>
+          ${h.streak>0?`<span class="habit-streak"><span class="fire">🔥</span>${h.streak} dias</span>`:''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function getTodayScore() {
+  const habits = getHabits().filter(shouldShowHabit);
+  if(habits.length===0) return 0;
+  const done = habits.filter(h => isHabitDone(h.id)).length;
+  return Math.round((done/habits.length)*100);
+}
+
+function updateHabitStats() {
+  const habits = getHabits();
+  const log = getHabitLog();
+  // Streak = max consecutive days with any habit done
+  let maxStreak = 0, currentStreak = 0;
+  const dates = Object.keys(log).sort();
+  if(dates.length > 0) {
+    // Check from today backwards
+    const d = new Date();
+    for(let i=0; i<365; i++) {
+      const check = new Date(d);
+      check.setDate(d.getDate()-i);
+      const ds = check.toISOString().split('T')[0];
+      if(log[ds] && log[ds].length > 0) {
+        if(i===0 || currentStreak > 0) currentStreak++;
+      } else {
+        if(i > 0) break;
+      }
+    }
+    maxStreak = currentStreak;
+  }
+  // Total completions
+  let total = 0;
+  Object.values(log).forEach(arr => total += arr.length);
+
+  $('habitStreak').textContent = currentStreak;
+  $('habitToday').textContent = getTodayScore() + '%';
+  $('habitTotal').textContent = total;
+}
+
+function renderWeeklyGrid() {
+  const grid = $('weeklyGrid');
+  const days = ['Dom','Seg','Ter','Qua','Qui','Sex','Sab'];
+  const d = new Date();
+  const todayIdx = d.getDay();
+  let html = '';
+  for(let i=0; i<7; i++) {
+    const check = new Date(d);
+    check.setDate(d.getDate() - todayIdx + i);
+    const ds = check.toISOString().split('T')[0];
+    const log = getHabitLog();
+    const habits = getHabits().filter(h => shouldShowHabitOnDate(h, check));
+    const done = habits.filter(h => log[ds]?.includes(h.id)).length;
+    const pct = habits.length > 0 ? Math.round((done/habits.length)*100) : 0;
+    const isToday = i === todayIdx;
+    html += `
+      <div class="day-box ${isToday?'today':''}">
+        <div class="day-name">${days[i]}</div>
+        <div class="day-num">${check.getDate()}</div>
+        <div class="day-bar"><div class="day-fill" style="width:${pct}%"></div></div>
+        <div class="day-pct">${pct}%</div>
+      </div>
+    `;
+  }
+  grid.innerHTML = html;
+}
+
+function renderHeatmap() {
+  const container = $('habitHeatmap');
+  const d = new Date();
+  let html = '';
+  // Last 28 days
+  for(let i=27; i>=0; i--) {
+    const check = new Date(d);
+    check.setDate(d.getDate()-i);
+    const ds = check.toISOString().split('T')[0];
+    const log = getHabitLog();
+    const habits = getHabits().filter(h => shouldShowHabitOnDate(h, check));
+    const done = habits.filter(h => log[ds]?.includes(h.id)).length;
+    const pct = habits.length > 0 ? done/habits.length : 0;
+    let level = 'l0';
+    if(pct > 0) level = 'l1';
+    if(pct >= 0.4) level = 'l2';
+    if(pct >= 0.7) level = 'l3';
+    if(pct >= 0.9) level = 'l4';
+    html += `<div class="heatmap-cell ${level}" title="${ds}: ${Math.round(pct*100)}%"></div>`;
+  }
+  container.innerHTML = html;
+}
+
+function resetHabitsToday() {
+  const log = getHabitLog();
+  delete log[today()];
+  saveHabitLog(log);
+  renderHabits();
+  renderWeeklyGrid();
+  renderHeatmap();
+  updateHabitStats();
+}
+
+function showAddHabitModal() {
+  $('addHabitModal').classList.add('active');
+}
+function closeAddHabitModal() {
+  $('addHabitModal').classList.remove('active');
+  $('newHabitName').value = '';
+}
+function addNewHabit() {
+  const name = $('newHabitName').value.trim();
+  const cat = $('newHabitCategory').value;
+  const freq = $('newHabitFreq').value;
+  if(!name) { alert('Digite o nome do hábito'); return; }
+  const habits = getHabits();
+  habits.push({id:'h'+Date.now(),name,cat,freq,streak:0,created:today()});
+  saveHabits(habits);
+  renderHabits();
+  renderWeeklyGrid();
+  renderHeatmap();
+  updateHabitStats();
+  closeAddHabitModal();
+}
+
+// Init habits
+updateHabitStreaks();
+renderHabits();
+renderWeeklyGrid();
+renderHeatmap();
+updateHabitStats();
+
+// ==================== INSTALL PROMPT ====================
+if(navigator.standalone === false) {
+  setTimeout(() => {
+    $('installPrompt').classList.add('show');
+  }, 2500);
+}
+
+// ==================== CLOSE MODALS ON BACKDROP ====================
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target === m) m.classList.remove('active'); });
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+  }
+});
+
+console.log('Netto OS carregado ✅');
+</script>
+</body>
+</html>
